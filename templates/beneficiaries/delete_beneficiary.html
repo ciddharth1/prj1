@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Delete Beneficiary - FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h3><i class="fas fa-trash"></i> Delete Beneficiary</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Warning:</strong> This action cannot be undone.
+                    </div>
+                    
+                    <h5>Are you sure you want to delete this beneficiary?</h5>
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h6>{{ beneficiary.name }}</h6>
+                            <p class="mb-1">{{ beneficiary.address }}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-phone"></i> {{ beneficiary.phone_number }}<br>
+                                <i class="fas fa-users"></i> {{ beneficiary.number_of_dependents }} dependents
+                            </small>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Yes, Delete
+                            </button>
+                            <a href="{% url 'beneficiaries:beneficiary_detail' beneficiary.id %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Create Service Zones - FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-magic"></i> Create AI Service Zones</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        This will use K-means clustering to automatically create service zones based on volunteer locations.
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Number of Zones</label>
+                            <input type="number" name="num_zones" class="form-control" min="2" max="20" value="5" required>
+                            <small class="form-text text-muted">
+                                Recommended: 1 zone per 5-10 volunteers
+                            </small>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-magic"></i> Create AI Zones
+                            </button>
+                            <a href="{% url 'volunteer_management:admin_dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+

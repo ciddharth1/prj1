@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Beneficiary Details - FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-user"></i> Beneficiary Details</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Personal Information</h5>
+                            <p><strong>Name:</strong> {{ beneficiary.name }}</p>
+                            <p><strong>Phone:</strong> {{ beneficiary.phone_number }}</p>
+                            <p><strong>Address:</strong> {{ beneficiary.address }}</p>
+                            <p><strong>Dependents:</strong> {{ beneficiary.number_of_dependents }}</p>
+                            <p><strong>Status:</strong> 
+                                <span class="badge bg-{{ beneficiary.is_active|yesno:'success,danger' }}">
+                                    {{ beneficiary.is_active|yesno:'Active,Inactive' }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Location</h5>
+                            <p><strong>Coordinates:</strong> ({{ beneficiary.latitude }}, {{ beneficiary.longitude }})</p>
+                            <div id="beneficiary-map" style="height: 200px; width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'beneficiaries:edit_beneficiary' beneficiary.id %}" class="btn btn-primary">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a href="{% url 'beneficiaries:beneficiary_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        {% if beneficiary.is_active %}
+                            <a href="{% url 'ngos:ngo_dashboard' %}" class="btn btn-success">
+                                <i class="fas fa-handshake"></i> Connect Food
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize map for beneficiary location
+document.addEventListener('DOMContentLoaded', function() {
+    const map = L.map('beneficiary-map').setView([{{ beneficiary.latitude }}, {{ beneficiary.longitude }}], 13);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Add beneficiary marker
+    L.marker([{{ beneficiary.latitude }}, {{ beneficiary.longitude }}])
+        .addTo(map)
+        .bindPopup('{{ beneficiary.name }}<br>{{ beneficiary.address }}')
+        .openPopup();
+});
+</script>
+{% endblock %}
+
+
+
+
+
+
+
+

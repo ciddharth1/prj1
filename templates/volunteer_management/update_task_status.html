@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Update Task Status - FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-edit"></i> Update Task Status</h3>
+                </div>
+                <div class="card-body">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5>{{ assignment.task.title }}</h5>
+                            <p class="mb-2">{{ assignment.task.description }}</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <i class="fas fa-tag"></i> Type: {{ assignment.task.get_task_type_display }}<br>
+                                        <i class="fas fa-star"></i> Priority: {{ assignment.task.get_priority_display }}<br>
+                                        <i class="fas fa-clock"></i> Duration: {{ assignment.task.estimated_duration_hours }} hours
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <i class="fas fa-map-marker-alt"></i> Pickup: ({{ assignment.task.pickup_latitude }}, {{ assignment.task.pickup_longitude }})<br>
+                                        <i class="fas fa-calendar"></i> Deadline: {{ assignment.task.deadline|date:"M d, H:i" }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="start">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-play"></i> Start Task
+                            </button>
+                        </form>
+                        
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="complete">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check"></i> Complete Task
+                            </button>
+                        </form>
+                        
+                        <a href="{% url 'volunteer_management:volunteer_dashboard' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+

@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% block title %}Task Assignment - FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="form-container">
+        <h3 class="mb-4 text-center">Select task assignment to change</h3>
+        
+        <!-- Filter Section -->
+        <div class="mb-4">
+          <div class="row">
+            <div class="col-md-6">
+              <label class="form-label">Action:</label>
+              <select class="form-select" id="actionFilter">
+                <option value="">---------</option>
+                <option value="0">0 of 4 selected</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Go:</label>
+              <div class="d-flex gap-2">
+                <input type="text" class="form-control" placeholder="Search">
+                <button class="btn btn-outline-secondary">Search</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task Assignment Table -->
+        <div class="table-responsive">
+          <form method="post">
+            {% csrf_token %}
+            <table class="table table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th width="30">
+                    <input type="checkbox" class="form-check-input" id="selectAll">
+                  </th>
+                  <th>Task</th>
+                  <th>Volunteer</th>
+                  <th>Status</th>
+                  <th>Response Time</th>
+                  <th>Assigned At</th>
+                  <th>Accepted At</th>
+                  <th>Completed At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% if tasks %}
+                  {% for task in tasks %}
+                    {% for assignment in task.taskassignment_set.all %}
+                    <tr>
+                      <td>
+                        <input type="checkbox" class="form-check-input task-checkbox" 
+                               name="selected_assignments" value="{{ assignment.id }}">
+                      </td>
+                      <td>
+                        <div class="d-flex align-items-center">
+                          {% if assignment.task.priority == 'urgent' %}
+                            <i class="fas fa-star text-warning me-2"></i>
+                          {% elif assignment.task.priority == 'high' %}
+                            <i class="fas fa-star text-danger me-2"></i>
+                          {% elif assignment.task.priority == 'medium' %}
+                            <i class="fas fa-star text-info me-2"></i>
+                          {% else %}
+                            <i class="fas fa-star text-secondary me-2"></i>
+                          {% endif %}
+                          <div>
+                            <strong>{{ assignment.task.title }}</strong>
+                            <br>
+                            <small class="text-muted">{{ assignment.task.get_task_type_display }}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="d-flex align-items-center">
+                          <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-2" 
+                               style="width: 32px; height: 32px; color: white; font-size: 12px;">
+                            {{ assignment.volunteer.user.first_name|first|default:assignment.volunteer.user.username|first }}{{ assignment.volunteer.user.last_name|first|default:'' }}
+                          </div>
+                          <div>
+                            <strong>{{ assignment.volunteer.user.get_full_name|default:assignment.volunteer.user.username }}</strong>
+                            <br>
+                            <small class="text-muted">{{ assignment.volunteer.user.email }}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        {% if assignment.status == 'pending' %}
+                          <span class="badge bg-warning">Pending</span>
+                        {% elif assignment.status == 'accepted' %}
+                          <span class="badge bg-primary">Accepted</span>
+                        {% elif assignment.status == 'in_progress' %}
+                          <span class="badge bg-info">In Progress</span>
+                        {% elif assignment.status == 'completed' %}
+                          <span class="badge bg-success">Completed</span>
+                        {% elif assignment.status == 'declined' %}
+                          <span class="badge bg-danger">Declined</span>
+                        {% else %}
+                          <span class="badge bg-secondary">{{ assignment.get_status_display }}</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if assignment.response_time %}
+                          {{ assignment.response_time }} min
+                        {% else %}
+                          <span class="text-muted">N/A</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if assignment.assigned_at %}
+                          {{ assignment.assigned_at|date:"M d, Y" }}<br>
+                          <small class="text-muted">{{ assignment.assigned_at|time:"H:i" }}</small>
+                        {% else %}
+                          <span class="text-muted">-</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if assignment.accepted_at %}
+                          {{ assignment.accepted_at|date:"M d, Y" }}<br>
+                          <small class="text-muted">{{ assignment.accepted_at|time:"H:i" }}</small>
+                        {% else %}
+                          <span class="text-muted">-</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if assignment.completed_at %}
+                          {{ assignment.completed_at|date:"M d, Y" }}<br>
+                          <small class="text-muted">{{ assignment.completed_at|time:"H:i" }}</small>
+                        {% else %}
+                          <span class="text-muted">-</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                      <i class="fas fa-inbox fa-2x mb-3"></i>
+                      <br>
+                      <strong>No task assignments yet</strong>
+                      <br>
+                      <small>Task assignments will appear here when volunteers are assigned to tasks.</small>
+                    </td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+            
+            <!-- Action Buttons -->
+            <div class="d-flex justify-content-between align-items-center mt-4">
+              <div>
+                <button type="button" class="btn btn-success" onclick="window.location.href='{% url 'volunteer_management:create_task' %}'">
+                  Add Task Assignment
+                </button>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary" onclick="window.location.href='{% url 'volunteer_management:admin_dashboard' %}'">
+                  Change Password
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="window.location.href='{% url 'volunteer_management:admin_dashboard' %}'">
+                  Log Out
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Volunteer Assignment Modal -->
+<div class="modal fade" id="volunteerAssignmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Volunteer Assignment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="volunteerAssignmentContent">
+                    <!-- Content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Select all checkbox functionality
+document.getElementById('selectAll').addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.task-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = this.checked;
+    });
+    updateActionFilter();
+});
+
+// Update action filter count
+function updateActionFilter() {
+    const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+    const actionFilter = document.getElementById('actionFilter');
+    const totalTasks = document.querySelectorAll('.task-checkbox').length;
+    
+    // Update the option text
+    actionFilter.querySelector('option[value="0"]').textContent = `${checkedBoxes.length} of ${totalTasks} selected`;
+}
+
+// Add event listeners to individual checkboxes
+document.querySelectorAll('.task-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', updateActionFilter);
+});
+
+// Initialize count on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateActionFilter();
+});
+</script>
+{% endblock %}
+
+
+
+
+
+
+
+

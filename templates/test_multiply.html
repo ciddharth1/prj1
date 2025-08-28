@@ -1,0 +1,31 @@
+{% load math_filters %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Multiply Filter</title>
+</head>
+<body>
+    <h1>Testing Custom Multiply Filter</h1>
+    
+    <h2>Basic Tests:</h2>
+    <p>0.5 × 100 = {{ 0.5|multiply:100 }}</p>
+    <p>0.75 × 100 = {{ 0.75|multiply:100 }}</p>
+    <p>2 × 3 = {{ 2|multiply:3 }}</p>
+    
+    <h2>Progress Bar Test:</h2>
+    <div style="width: 300px; border: 1px solid #ccc; padding: 10px;">
+        <div style="background: #007bff; height: 20px; width: {{ 0.75|multiply:100 }}%;">
+            Coverage: {{ 0.75|multiply:100 }}%
+        </div>
+    </div>
+    
+    <h2>Other Math Filters:</h2>
+    <p>100 ÷ 2 = {{ 100|divide:2 }}</p>
+    <p>5 + 3 = {{ 5|add:3 }}</p>
+    <p>10 - 4 = {{ 10|subtract:4 }}</p>
+</body>
+</html>
+
+
+

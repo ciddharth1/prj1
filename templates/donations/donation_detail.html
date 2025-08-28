@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Donation Details{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="card">
+    <div class="card-body">
+      <h3 class="card-title">{{ donation.title }}</h3>
+      <p class="card-text">{{ donation.description }}</p>
+      <p class="text-muted">{{ donation.location_name }} • {{ donation.quantity }} • {{ donation.get_category_display }}</p>
+      {% if donation.image %}
+        <img src="{{ donation.image.url }}" class="img-fluid rounded" style="max-height:300px; object-fit:cover;" />
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+

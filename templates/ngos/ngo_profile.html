@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% block title %}NGO Profile - FoodShare{% endblock %}
+
+{% block extra_css %}
+<style>
+.location-picker {
+    transition: all 0.3s ease;
+}
+
+.location-picker:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+#location-preview {
+    transition: all 0.3s ease;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#location-preview.coordinates-set {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    border-color: #2196f3 !important;
+}
+
+.coordinate-display {
+    font-family: 'Courier New', monospace;
+    background: rgba(255,255,255,0.8);
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid #e0e0e0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-building"></i> 
+                        {% if is_new_profile %}
+                            Complete Your NGO Profile
+                        {% else %}
+                            NGO Profile
+                        {% endif %}
+                    </h3>
+                    {% if is_new_profile %}
+                        <p class="mb-0 text-muted">Please fill out your organization details to get started</p>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Organization Name</label>
+                                {{ form.organization_name }}
+                                {% if form.organization_name.errors %}
+                                    <div class="text-danger">{{ form.organization_name.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Contact Person</label>
+                                {{ form.contact_person }}
+                                {% if form.contact_person.errors %}
+                                    <div class="text-danger">{{ form.contact_person.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                {{ form.phone_number }}
+                                {% if form.phone_number.errors %}
+                                    <div class="text-danger">{{ form.phone_number.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                    <div class="text-danger">{{ form.email.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            {{ form.address }}
+                            {% if form.address.errors %}
+                                <div class="text-danger">{{ form.address.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Latitude</label>
+                                {{ form.latitude }}
+                                {% if form.latitude.errors %}
+                                    <div class="text-danger">{{ form.latitude.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Longitude</label>
+                                {{ form.longitude }}
+                                {% if form.longitude.errors %}
+                                    <div class="text-danger">{{ form.longitude.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Location</label>
+                            <button type="button" class="btn btn-outline-primary btn-sm location-picker">
+                                <i class="fas fa-map-marker-alt"></i> Pick Current Location
+                            </button>
+                            <small class="form-text text-muted">
+                                Click to automatically set your current location or enter coordinates manually
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Location Preview</label>
+                            <div id="location-preview" class="border rounded p-3 bg-light" style="height: 200px;">
+                                <div class="text-center text-muted">
+                                    <i class="fas fa-map-marked-alt fa-2x mb-2"></i>
+                                    <p>Location preview will appear here after coordinates are set</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">NGO Locations Map</label>
+                            <div id="ngo-map" class="border rounded" style="height: 400px;"></div>
+                            <small class="form-text text-muted">
+                                Map showing all active NGO locations
+                            </small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <div class="text-danger">{{ form.description.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Website</label>
+                                {{ form.website }}
+                                {% if form.website.errors %}
+                                    <div class="text-danger">{{ form.website.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status</label>
+                                {{ form.is_active }}
+                                {% if form.is_active.errors %}
+                                    <div class="text-danger">{{ form.is_active.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-save"></i> 
+                                {% if is_new_profile %}
+                                    Create NGO Profile & Add to Map
+                                {% else %}
+                                    Update NGO Profile
+                                {% endif %}
+                            </button>
+                            <a href="{% url 'ngos:ngo_dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Location picker functionality
+document.querySelectorAll('.location-picker').forEach(button => {
+    button.addEventListener('click', function() {
+        if (navigator.geolocation) {
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Getting Location...';
+            button.disabled = true;
+            
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const latInput = document.querySelector('input[name="latitude"]');
+                const lngInput = document.querySelector('input[name="longitude"]');
+
+                if (latInput && lngInput) {
+                    latInput.value = position.coords.latitude.toFixed(6);
+                    lngInput.value = position.coords.longitude.toFixed(6);
+
+                    // Update button text
+                    button.innerHTML = '<i class="fas fa-check"></i> Location Set';
+                    button.classList.remove('btn-outline-primary');
+                    button.classList.add('btn-success');
+                    button.disabled = false;
+                    
+                    // Update location preview
+                    updateLocationPreview();
+                }
+            }, function(error) {
+                let errorMessage = 'Unable to get your location. ';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMessage += 'Please allow location access and try again.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMessage += 'Location information unavailable.';
+                        break;
+                    case error.TIMEOUT:
+                        errorMessage += 'Location request timed out.';
+                        break;
+                    default:
+                        errorMessage += 'Please enter coordinates manually.';
+                }
+                alert(errorMessage);
+                button.innerHTML = '<i class="fas fa-map-marker-alt"></i> Pick Current Location';
+                button.disabled = false;
+            });
+        } else {
+            alert('Geolocation is not supported by this browser. Please enter coordinates manually.');
+        }
+    });
+});
+
+// Function to update location preview
+function updateLocationPreview() {
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    const preview = document.getElementById('location-preview');
+    
+    if (latInput.value && lngInput.value) {
+        const lat = parseFloat(latInput.value);
+        const lng = parseFloat(lngInput.value);
+        
+        if (!isNaN(lat) && !isNaN(lng)) {
+            preview.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-map-marker-alt fa-2x text-primary mb-2"></i>
+                    <h6>Coordinates Set</h6>
+                    <div class="coordinate-display mb-2">
+                        <div class="mb-1"><strong>Latitude:</strong> ${lat.toFixed(6)}</div>
+                        <div class="mb-1"><strong>Longitude:</strong> ${lng.toFixed(6)}</div>
+                    </div>
+                    <small class="text-muted">Location coordinates have been set successfully</small>
+                </div>
+            `;
+            preview.classList.add('coordinates-set');
+        }
+    } else {
+        preview.innerHTML = `
+            <div class="text-center text-muted">
+                <i class="fas fa-map-marked-alt fa-2x mb-2"></i>
+                <p>Location preview will appear here after coordinates are set</p>
+            </div>
+        `;
+        preview.classList.remove('coordinates-set');
+    }
+}
+
+// Add event listeners for manual coordinate input
+document.addEventListener('DOMContentLoaded', function() {
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    
+    if (latInput && lngInput) {
+        latInput.addEventListener('input', updateLocationPreview);
+        lngInput.addEventListener('input', updateLocationPreview);
+        
+        // Add coordinate validation
+        latInput.addEventListener('blur', validateCoordinates);
+        lngInput.addEventListener('blur', validateCoordinates);
+        
+        // Initialize preview if coordinates are already set
+        updateLocationPreview();
+    }
+});
+
+// Function to validate coordinates
+function validateCoordinates() {
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    
+    if (latInput.value) {
+        const lat = parseFloat(latInput.value);
+        if (isNaN(lat) || lat < -90 || lat > 90) {
+            latInput.setCustomValidity('Latitude must be between -90 and 90 degrees');
+            latInput.classList.add('is-invalid');
+        } else {
+            latInput.setCustomValidity('');
+            latInput.classList.remove('is-invalid');
+        }
+    }
+    
+    if (lngInput.value) {
+        const lng = parseFloat(lngInput.value);
+        if (isNaN(lng) || lng < -180 || lng > 180) {
+            lngInput.setCustomValidity('Longitude must be between -180 and 180 degrees');
+            lngInput.classList.add('is-invalid');
+        } else {
+            lngInput.setCustomValidity('');
+            lngInput.classList.remove('is-invalid');
+        }
+    }
+}
+
+// Initialize NGO map
+function initializeNGOMap() {
+    const mapContainer = document.getElementById('ngo-map');
+    if (!mapContainer) return;
+    
+    try {
+        const map = L.map('ngo-map').setView([28.6139, 77.2090], 10);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Add current location marker if coordinates exist
+        const latInput = document.querySelector('input[name="latitude"]');
+        const lngInput = document.querySelector('input[name="longitude"]');
+        
+        if (latInput && lngInput && latInput.value && lngInput.value) {
+            const lat = parseFloat(latInput.value);
+            const lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                L.marker([lat, lng])
+                    .addTo(map)
+                    .bindPopup('Your NGO Location')
+                    .openPopup();
+                map.setView([lat, lng], 12);
+            }
+        }
+        
+        // Fetch other NGO locations
+        fetch('/ngos/api/map-data/')
+            .then(response => response.json())
+            .then(data => {
+                if (data.ngos) {
+                    data.ngos.forEach(ngo => {
+                        L.marker([ngo.latitude, ngo.longitude])
+                            .addTo(map)
+                            .bindPopup(`<b>${ngo.organization_name}</b><br>${ngo.address}`);
+                    });
+                }
+            })
+            .catch(error => console.log('No NGO data available'));
+    } catch (error) {
+        console.log('Map initialization failed');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(initializeNGOMap, 1000);
+});
+</script>
+
+
+{% endblock %}
+
+
+
+
+

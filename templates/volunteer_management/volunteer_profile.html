@@ -1,0 +1,745 @@
+{% extends 'base.html' %}
+{% block title %}Volunteer Profile - FoodShare{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-container {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+.card-header {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    padding: 1.5rem;
+}
+.form-check {
+    background: #f8f9fa;
+    padding: 0.5rem;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    transition: all 0.3s ease;
+}
+.form-check:hover {
+    background: #e9ecef;
+    transform: translateY(-1px);
+}
+.form-check-input:checked {
+    background-color: #28a745;
+    border-color: #28a745;
+}
+.btn {
+    border-radius: 25px;
+    padding: 0.75rem 1.5rem;
+    transition: all 0.3s ease;
+}
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.alert {
+    border-radius: 10px;
+    border: none;
+}
+.form-control {
+    border-radius: 10px;
+    border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+.form-control:focus {
+    border-color: #28a745;
+    box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card form-container">
+                <div class="card-header">
+                    <h3><i class="fas fa-user-edit"></i> Volunteer Profile</h3>
+                </div>
+                <div class="card-body">
+                    {% if volunteer %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            Update your volunteer profile to receive better task assignments.
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Complete your volunteer profile to start receiving tasks.
+                        </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                {{ form.phone_number }}
+                                {% if form.phone_number.errors %}
+                                    <div class="text-danger">{{ form.phone_number.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Max Distance (km)</label>
+                                {{ form.max_distance_km }}
+                                {% if form.max_distance_km.errors %}
+                                    <div class="text-danger">{{ form.max_distance_km.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            {{ form.address }}
+                            {% if form.address.errors %}
+                                <div class="text-danger">{{ form.address.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Latitude</label>
+                                {{ form.latitude }}
+                                {% if form.latitude.errors %}
+                                    <div class="text-danger">{{ form.latitude.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Longitude</label>
+                                {{ form.longitude }}
+                                {% if form.longitude.errors %}
+                                    <div class="text-danger">{{ form.longitude.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Location</label>
+                            <div class="location-controls">
+                                <button type="button" class="btn btn-outline-primary location-picker">
+                                    <i class="fas fa-location-arrow me-1"></i> Use My Location
+                                </button>
+                                <div class="input-group location-search">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                    <input type="text" id="location-search" class="form-control" placeholder="Search for an address...">
+                                </div>
+                            </div>
+                            
+                            <div id="map-preview"></div>
+                            
+                            <div class="row g-2 mt-2">
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-latitude"></i></span>
+                                        {{ form.latitude }}
+                                        <span class="input-group-text">°</span>
+                                    </div>
+                                    {% if form.latitude.errors %}
+                                        <div class="invalid-feedback d-block">{{ form.latitude.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-longitude"></i></span>
+                                        {{ form.longitude }}
+                                        <span class="input-group-text">°</span>
+                                    </div>
+                                    {% if form.longitude.errors %}
+                                        <div class="invalid-feedback d-block">{{ form.longitude.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div id="location-address" class="mt-2 small text-muted">
+                                <i class="fas fa-info-circle"></i> Enter coordinates or search for a location
+                            </div>
+                            
+                            <div class="location-alert-container"></div>
+                            
+                            <div class="form-text">
+                                <small>
+                                    <i class="fas fa-info-circle"></i> Drag the marker or search to set your location.
+                                    We use this to find tasks near you.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Skills</label>
+                            <div class="row">
+                                {{ form.skills }}
+                            </div>
+                            {% if form.skills.errors %}
+                                <div class="text-danger">{{ form.skills.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Availability</label>
+                            <div class="row">
+                                {{ form.availability }}
+                            </div>
+                            {% if form.availability.errors %}
+                                <div class="text-danger">{{ form.availability.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Profile
+                            </button>
+                            <a href="{% url 'volunteer_management:volunteer_dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if GOOGLE_MAPS_API_KEY %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ GOOGLE_MAPS_API_KEY }}&libraries=places&callback=Function.prototype" async defer></script>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+<style>
+    #map-preview { 
+        height: 300px; 
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        margin: 10px 0;
+    }
+    .location-controls {
+        margin: 10px 0;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .location-alert-container {
+        min-height: 24px;
+        margin: 10px 0;
+    }
+    .location-search {
+        flex: 1;
+        min-width: 200px;
+    }
+    @media (max-width: 768px) {
+        .location-controls {
+            flex-direction: column;
+        }
+        .location-search {
+            width: 100%;
+        }
+    }
+</style>
+<script>
+let map;
+let marker;
+let geocoder;
+let searchControl;
+let isInitialized = false;
+
+// Initialize map when document is ready
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize map with default view
+    initMap();
+    
+    // Watch for changes in coordinates
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    
+    if (latInput && lngInput) {
+        // Update map when coordinates change
+        latInput.addEventListener('change', updateMapPreview);
+        lngInput.addEventListener('change', updateMapPreview);
+        
+        // Initial update if coordinates exist
+        if (latInput.value && lngInput.value) {
+            updateMapPreview();
+        } else {
+            // Try to get approximate location if no coordinates set
+            getApproximateLocation();
+        }
+    }
+    
+    // Initialize location picker button
+    const locationButton = document.querySelector('.location-picker');
+    if (locationButton) {
+        locationButton.addEventListener('click', getCurrentLocation);
+    }
+    
+    // Initialize search
+    initLocationSearch();
+});
+
+function initMap() {
+    // Use OpenStreetMap as the base layer
+    map = L.map('map-preview', {
+        center: [20.5937, 78.9629], // Center of India
+        zoom: 5,
+        zoomControl: false
+    });
+    
+    // Add tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    
+    // Add zoom control with a nice position
+    L.control.zoom({
+        position: 'topright'
+    }).addTo(map);
+    
+    // Initialize marker
+    marker = L.marker(map.getCenter(), {
+        draggable: true,
+        autoPan: true
+    }).addTo(map);
+    
+    // Update coordinates when marker is dragged
+    marker.on('dragend', function(e) {
+        const lat = marker.getLatLng().lat.toFixed(6);
+        const lng = marker.getLatLng().lng.toFixed(6);
+        updateCoordinateInputs(lat, lng);
+        updateAddress(lat, lng);
+    });
+    
+    // Update coordinates when map is clicked
+    map.on('click', function(e) {
+        const lat = e.latlng.lat.toFixed(6);
+        const lng = e.latlng.lng.toFixed(6);
+        updateMarkerPosition(lat, lng);
+        updateCoordinateInputs(lat, lng);
+        updateAddress(lat, lng);
+    });
+    
+    isInitialized = true;
+}
+
+function initLocationSearch() {
+    if (typeof L !== 'undefined' && L.Control && L.Control.Geocoder) {
+        searchControl = L.Control.geocoder({
+            defaultMarkGeocode: false,
+            position: 'topleft',
+            placeholder: 'Search for an address...',
+            errorMessage: 'Address not found.'
+        }).addTo(map);
+        
+        searchControl.on('markgeocode', function(e) {
+            const {center} = e.geocode;
+            const lat = center.lat.toFixed(6);
+            const lng = center.lng.toFixed(6);
+            
+            updateMarkerPosition(lat, lng);
+            updateCoordinateInputs(lat, lng);
+            updateAddress(lat, lng);
+            
+            // Zoom to the location
+            map.setView(center, 15);
+        });
+    }
+}
+
+function updateMarkerPosition(lat, lng) {
+    if (marker) {
+        marker.setLatLng([lat, lng]);
+    } else {
+        marker = L.marker([lat, lng], {
+            draggable: true,
+            autoPan: true
+        }).addTo(map);
+        
+        marker.on('dragend', function(e) {
+            const newLat = marker.getLatLng().lat.toFixed(6);
+            const newLng = marker.getLatLng().lng.toFixed(6);
+            updateCoordinateInputs(newLat, newLng);
+            updateAddress(newLat, newLng);
+        });
+    }
+    
+    if (!map.getBounds().contains(marker.getLatLng())) {
+        map.setView(marker.getLatLng(), 15);
+    }
+}
+
+function updateCoordinateInputs(lat, lng) {
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    
+    if (latInput && lngInput) {
+        latInput.value = lat;
+        lngInput.value = lng;
+        
+        // Trigger change events
+        latInput.dispatchEvent(new Event('change'));
+        lngInput.dispatchEvent(new Event('change'));
+    }
+}
+
+function getApproximateLocation() {
+    // Try HTML5 geolocation
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude.toFixed(6);
+                const lng = position.coords.longitude.toFixed(6);
+                
+                updateMarkerPosition(lat, lng);
+                updateCoordinateInputs(lat, lng);
+                updateAddress(lat, lng);
+                
+                // Show success message
+                showLocationAlert('success', 'Location detected successfully!');
+            },
+            (error) => {
+                console.warn('Geolocation error:', error);
+                // Fallback to IP-based location or keep default
+                showLocationAlert('info', 'Using default location. You can set your location manually.');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            }
+        );
+    } else {
+        showLocationAlert('warning', 'Geolocation is not supported by your browser. Please enter your location manually.');
+    }
+}
+
+function updateMapPreview() {
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    
+    if (!latInput || !lngInput) return;
+    
+    const lat = parseFloat(latInput.value);
+    const lng = parseFloat(lngInput.value);
+    
+    if (isNaN(lat) || isNaN(lng)) {
+        return;
+    }
+    
+    // Update marker position
+    updateMarkerPosition(lat, lng);
+    
+    // Update address
+    updateAddress(lat, lng);
+    
+    // Pan map to marker if it's not in the current view
+    if (map && !map.getBounds().contains(marker.getLatLng())) {
+        map.setView(marker.getLatLng(), 15);
+    }
+}
+
+function updateAddress(lat, lng) {
+    const addressDiv = document.getElementById('location-address');
+    if (!addressDiv) return;
+    
+    addressDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting address...';
+    
+    // Use OpenStreetMap Nominatim for reverse geocoding
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.display_name) {
+                let address = data.display_name;
+                // Shorten very long addresses
+                if (address.length > 80) {
+                    const parts = address.split(',');
+                    if (parts.length > 3) {
+                        address = parts[0] + ', ' + parts[1] + '...' + parts[parts.length - 2] + ', ' + parts[parts.length - 1];
+                    }
+                }
+                addressDiv.innerHTML = `<i class="fas fa-map-marker-alt text-primary"></i> ${address}`;
+            } else {
+                addressDiv.innerHTML = '<i class="fas fa-map-marker-alt text-muted"></i> Address not found';
+            }
+        })
+        .catch(error => {
+            console.error('Geocoding error:', error);
+            addressDiv.innerHTML = '<i class="fas fa-map-marker-alt text-muted"></i> Could not determine address';
+        });
+}
+
+function showLocationAlert(type, message) {
+    const container = document.querySelector('.location-alert-container');
+    if (!container) return;
+    
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show mt-2`;
+    alert.role = 'alert';
+    
+    const icon = {
+        'success': 'check-circle',
+        'danger': 'exclamation-circle',
+        'warning': 'exclamation-triangle',
+        'info': 'info-circle'
+    }[type] || 'info-circle';
+    
+    alert.innerHTML = `
+        <i class="fas fa-${icon} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    `;
+    
+    // Remove any existing alerts
+    container.innerHTML = '';
+    container.appendChild(alert);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        const bsAlert = new bootstrap.Alert(alert);
+        bsAlert.close();
+    }, 5000);
+}
+
+function getCurrentLocation() {
+    const button = document.querySelector('.location-picker');
+    const originalHtml = button ? button.innerHTML : '';
+    
+    if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Locating...';
+    }
+    
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude.toFixed(6);
+                const lng = position.coords.longitude.toFixed(6);
+                
+                updateMarkerPosition(lat, lng);
+                updateCoordinateInputs(lat, lng);
+                updateAddress(lat, lng);
+                
+                if (button) {
+                    button.innerHTML = '<i class="fas fa-check-circle me-1"></i> Location Set';
+                    button.classList.remove('btn-outline-primary');
+                    button.classList.add('btn-success');
+                    setTimeout(() => {
+                        button.innerHTML = originalHtml;
+                        button.classList.remove('btn-success');
+                        button.classList.add('btn-outline-primary');
+                        button.disabled = false;
+                    }, 2000);
+                }
+                
+                showLocationAlert('success', 'Your location has been set successfully!');
+            },
+            (error) => {
+                console.error('Geolocation error:', error);
+                let errorMessage = 'Could not get your location. Please try again.';
+                
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMessage = 'Location access was denied. Please enable location services in your browser settings.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMessage = 'Location information is unavailable. Please check your connection.';
+                        break;
+                    case error.TIMEOUT:
+                        errorMessage = 'The request to get your location timed out. Please try again.';
+                        break;
+                }
+                
+                if (button) {
+                    button.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i> Error';
+                    button.classList.add('btn-danger');
+                    setTimeout(() => {
+                        button.innerHTML = originalHtml;
+                        button.classList.remove('btn-danger');
+                        button.classList.add('btn-outline-primary');
+                        button.disabled = false;
+                    }, 2000);
+                }
+                
+                showLocationAlert('danger', errorMessage);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            }
+        );
+    } else {
+        showLocationAlert('warning', 'Geolocation is not supported by your browser. Please enter your location manually.');
+        if (button) {
+            button.disabled = false;
+            button.innerHTML = originalHtml;
+        }
+    }
+}
+// Location picker functionality
+function showLocationError(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-warning alert-dismissible fade show mt-2';
+    alertDiv.role = 'alert';
+    alertDiv.innerHTML = `
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    `;
+    
+    // Remove any existing alerts
+    const existingAlerts = document.querySelectorAll('.location-alert');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Add new alert
+    alertDiv.classList.add('location-alert');
+    const container = document.querySelector('.location-alert-container');
+    if (container) {
+        container.appendChild(alertDiv);
+    }
+}
+
+async function getCurrentLocation() {
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    const button = document.querySelector('.location-picker');
+    
+    if (!latInput || !lngInput) {
+        showLocationError('Location input fields not found.');
+        return false;
+    }
+
+    if (!navigator.geolocation) {
+        showLocationError('Geolocation is not supported by your browser.');
+        return false;
+    }
+
+    // Check permission state if available
+    try {
+        if (navigator.permissions && navigator.permissions.query) {
+            const status = await navigator.permissions.query({ name: 'geolocation' });
+            if (status.state === 'denied') {
+                showLocationError('Location permission is blocked. Please enable location access in your browser settings.');
+                return false;
+            }
+        }
+    } catch (e) {
+        console.warn('Permissions API not supported:', e);
+    }
+
+    // Show loading state
+    const originalButtonText = button ? button.innerHTML : '';
+    if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Locating...';
+    }
+
+    return new Promise((resolve) => {
+        const options = { 
+            enableHighAccuracy: true, 
+            timeout: 10000, 
+            maximumAge: 0 
+        };
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fas fa-check-circle"></i> Location Set';
+                    button.classList.remove('btn-outline-primary');
+                    button.classList.add('btn-success');
+                }
+                
+                if (latInput && lngInput) {
+                    const lat = Number(position.coords.latitude).toFixed(6);
+                    const lng = Number(position.coords.longitude).toFixed(6);
+                    // Update the input fields
+                    latInput.value = lat;
+                    lngInput.value = lng;
+                    
+                    // Trigger change event to update map
+                    latInput.dispatchEvent(new Event('change'));
+                    lngInput.dispatchEvent(new Event('change'));
+                    
+                    // Remove any existing success messages
+                    const existingSuccess = document.querySelectorAll('.location-success');
+                    existingSuccess.forEach(el => el.remove());
+                    
+                    // Show success message
+                    const successDiv = document.createElement('div');
+                    successDiv.className = 'alert alert-success mt-2 location-success';
+                    successDiv.innerHTML = `
+                        <i class="fas fa-check-circle me-2"></i>
+                        Location set successfully
+                    `;
+                    const container = document.querySelector('.location-alert-container');
+                    if (container) {
+                        container.appendChild(successDiv);
+                    }
+                }
+            },
+            function(error) {
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fas fa-map-marker-alt"></i> Try Again';
+                }
+                
+                let msg = 'Error getting location: ';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        msg = 'Location access was denied. Please enable location services in your browser settings.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        msg = 'Your location is currently unavailable. Please check your device settings and try again.';
+                        break;
+                    case error.TIMEOUT:
+                        msg = 'The request to get your location timed out. Please try again.';
+                        break;
+                    case error.UNKNOWN_ERROR:
+                        msg = 'An unknown error occurred while trying to get your location.';
+                        break;
+                    default:
+                        msg = 'Unable to determine your location. Please enter the coordinates manually.';
+                }
+                
+                showLocationError(msg);
+                console.warn('Geolocation error:', error);
+            },
+            options
+        );
+    });
+}
+
+// Initialize location picker button
+document.addEventListener('DOMContentLoaded', function() {
+    const locationButton = document.querySelector('.location-picker');
+    if (locationButton) {
+        locationButton.addEventListener('click', getCurrentLocation);
+    }
+    
+    // Auto-attempt geolocation on page load if fields are empty
+    const latInput = document.querySelector('input[name="latitude"]');
+    const lngInput = document.querySelector('input[name="longitude"]');
+    
+    if (latInput && lngInput && 
+        (!latInput.value || latInput.value.trim() === '') && 
+        (!lngInput.value || lngInput.value.trim() === '')) {
+        // Small delay to let the page load completely
+        setTimeout(() => {
+            getCurrentLocation().catch(console.error);
+        }, 500);
+    }
+});
+</script>
+{% endblock %}
+
+
+
+
+

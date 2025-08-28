@@ -1,0 +1,455 @@
+{% extends 'base.html' %}
+{% load math_filters %}
+{% load static %}
+{% block title %}Volunteer Dashboard - FoodShare{% endblock %}
+
+{% block extra_css %}
+<style>
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 10px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+.stats-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+.task-item {
+    transition: all 0.3s ease;
+    background: #f8f9fa;
+}
+.task-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.notification-item {
+    transition: all 0.3s ease;
+    padding: 0.75rem;
+    border-radius: 5px;
+}
+.notification-item:hover {
+    background: #e9ecef;
+}
+.card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border-radius: 10px;
+}
+.card-header {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    border-radius: 10px 10px 0 0 !important;
+}
+.btn {
+    border-radius: 20px;
+    transition: all 0.3s ease;
+}
+.btn:hover {
+    transform: translateY(-1px);
+}
+.progress {
+    height: 8px;
+    border-radius: 10px;
+}
+.modal-content {
+    border-radius: 15px;
+    border: none;
+}
+.modal-header {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: white;
+    border-radius: 15px 15px 0 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="fas fa-users"></i> Volunteer Dashboard</h3>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+        <i class="fas fa-plus"></i> Create Task
+      </button>
+      <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createZonesModal">
+        <i class="fas fa-magic"></i> AI Zones
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="stats-card">
+        <div class="number">{{ volunteer.total_tasks_completed|default:0 }}</div>
+        <div class="label">Tasks Completed</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stats-card" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+        <div class="number">{{ active_tasks|length }}</div>
+        <div class="label">Active Tasks</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stats-card" style="background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);">
+        <div class="number">{{ pending_tasks|length }}</div>
+        <div class="label">Pending Tasks</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stats-card" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">
+        <div class="number">{{ urgent_tasks|length }}</div>
+        <div class="label">Urgent Tasks</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Management -->
+  <div class="row">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header">
+          <h5><i class="fas fa-tasks"></i> My Tasks</h5>
+        </div>
+        <div class="card-body">
+          {% if pending_tasks %}
+            <h6 class="text-warning mb-3">Pending Acceptance</h6>
+            {% for assignment in pending_tasks %}
+              <div class="task-item border border-warning rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <h6>{{ assignment.task.title }}</h6>
+                    <p class="mb-1">{{ assignment.task.description }}</p>
+                    <small class="text-muted">
+                      <i class="fas fa-map-marker-alt"></i> {{ assignment.task.pickup_latitude }}, {{ assignment.task.pickup_longitude }}<br>
+                      <i class="fas fa-clock"></i> Deadline: {{ assignment.task.deadline|date:"M d, H:i" }}<br>
+                      <i class="fas fa-star"></i> Priority: {{ assignment.task.get_priority_display }}
+                    </small>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <form method="post" action="{% url 'volunteer_management:accept_task' assignment.id %}" class="d-inline">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-success btn-sm">
+                        <i class="fas fa-check"></i> Accept
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'volunteer_management:decline_task' assignment.id %}" class="d-inline">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="fas fa-times"></i> Decline
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if active_tasks %}
+            <h6 class="text-primary mb-3">In Progress</h6>
+            {% for assignment in active_tasks %}
+              <div class="task-item border border-primary rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <h6>{{ assignment.task.title }}</h6>
+                    <p class="mb-1">{{ assignment.task.description }}</p>
+                    <small class="text-muted">
+                      <i class="fas fa-map-marker-alt"></i> {{ assignment.task.pickup_latitude }}, {{ assignment.task.pickup_longitude }}<br>
+                      <i class="fas fa-clock"></i> Started: {{ assignment.started_at|date:"M d, H:i" }}
+                    </small>
+                  </div>
+                  <div>
+                    <form method="post" action="{% url 'volunteer_management:update_task_status' assignment.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="complete">
+                      <button type="submit" class="btn btn-success btn-sm">
+                        <i class="fas fa-check"></i> Complete
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if completed_tasks %}
+            <h6 class="text-success mb-3">Completed</h6>
+            {% for assignment in completed_tasks %}
+              <div class="task-item border border-success rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <h6>{{ assignment.task.title }}</h6>
+                    <p class="mb-1">{{ assignment.task.description }}</p>
+                    <small class="text-muted">
+                      <i class="fas fa-check-circle"></i> Completed: {{ assignment.completed_at|date:"M d, H:i" }}
+                    </small>
+                  </div>
+                  <span class="badge bg-success">Completed</span>
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if not pending_tasks and not active_tasks and not completed_tasks %}
+            <div class="text-center text-muted py-4">
+              <i class="fas fa-inbox fa-3x mb-3"></i>
+              <h5>No tasks assigned yet</h5>
+              <p>Tasks will appear here when they are assigned to you.</p>
+              {% if not volunteer %}
+                <div class="alert alert-warning mt-3">
+                  <i class="fas fa-exclamation-triangle"></i>
+                  You need to complete your volunteer profile first to receive tasks.
+                  <br>
+                  <a href="{% url 'volunteer_management:volunteer_profile' %}" class="btn btn-warning btn-sm mt-2">
+                    <i class="fas fa-user-edit"></i> Complete Profile
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <!-- Notifications -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h6><i class="fas fa-bell"></i> Notifications</h6>
+        </div>
+        <div class="card-body">
+          {% if notifications %}
+            {% for notification in notifications %}
+              <div class="notification-item border-bottom pb-2 mb-2">
+                <h6 class="mb-1">{{ notification.title }}</h6>
+                <p class="mb-1 small">{{ notification.message }}</p>
+                <small class="text-muted">{{ notification.sent_at|timesince }} ago</small>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted text-center">No new notifications</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Volunteer Stats -->
+      <div class="card">
+        <div class="card-header">
+          <h6><i class="fas fa-chart-bar"></i> My Statistics</h6>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-6">
+              <h4 class="text-success">{{ volunteer.total_tasks_completed|default:0 }}</h4>
+              <small class="text-muted">Tasks Completed</small>
+            </div>
+            <div class="col-6">
+              <h4 class="text-primary">{{ volunteer.rating|default:5.0 }}/5</h4>
+              <small class="text-muted">Rating</small>
+            </div>
+          </div>
+          <hr>
+          <div class="mb-2">
+            <small class="text-muted">Reliability Score</small>
+            <div class="progress">
+              <div class="progress-bar bg-success" 
+                   style="width: {{ volunteer.reliability_score|default:0.5|multiply:100 }}%">
+                {{ volunteer.reliability_score|default:0.5|multiply:100|floatformat:1 }}%
+              </div>
+            </div>
+          </div>
+          <div class="mb-2">
+            <small class="text-muted">Response Time</small>
+            <div class="text-center">
+              <h6>{{ volunteer.response_time_avg|default:0|floatformat:1 }} min</h6>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Task Modal -->
+<div class="modal fade" id="createTaskModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create New Task</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="post" action="{% url 'volunteer_management:create_task' %}">
+          {% csrf_token %}
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Task Title</label>
+              <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Task Type</label>
+              <select name="task_type" class="form-select" required>
+                <option value="">Select Type</option>
+                <option value="pickup">Food Pickup</option>
+                <option value="delivery">Food Delivery</option>
+                <option value="packing">Food Packing</option>
+                <option value="coordination">Event Coordination</option>
+                <option value="cooking">Food Preparation</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3" required></textarea>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Priority</label>
+              <select name="priority" class="form-select" required>
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Duration (hours)</label>
+              <input type="number" name="estimated_duration_hours" class="form-control" min="0.5" max="24" step="0.5" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Volunteers Needed</label>
+              <input type="number" name="max_volunteers_needed" class="form-control" min="1" max="10" required>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label">Required Skills</label>
+            <div class="row">
+              {% for skill_value, skill_label in volunteer.SKILL_CHOICES %}
+                <div class="col-md-4">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="required_skills" value="{{ skill_value }}">
+                    <label class="form-check-label">{{ skill_label }}</label>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Deadline</label>
+              <input type="datetime-local" name="deadline" class="form-control" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Location</label>
+              <button type="button" class="btn btn-outline-primary btn-sm w-100 location-picker">
+                <i class="fas fa-map-marker-alt"></i> Pick Location
+              </button>
+              <input type="hidden" name="pickup_latitude" id="pickup_lat">
+              <input type="hidden" name="pickup_longitude" id="pickup_lng">
+            </div>
+          </div>
+          
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-save"></i> Create Task
+            </button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create AI Zones Modal -->
+<div class="modal fade" id="createZonesModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Create AI Service Zones</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle"></i>
+          This will use K-means clustering to automatically create service zones based on volunteer locations.
+        </div>
+        
+        <form method="post" action="{% url 'volunteer_management:create_service_zones' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Number of Zones</label>
+            <input type="number" name="num_zones" class="form-control" min="2" max="20" value="5" required>
+            <small class="form-text text-muted">
+              Recommended: 1 zone per 5-10 volunteers
+            </small>
+          </div>
+          
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-magic"></i> Create AI Zones
+            </button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- React and Babel for Volunteer Dashboard -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+<!-- Volunteer Dashboard Script (uses JSX) -->
+<script type="text/babel" data-presets="env,react" src="{% static 'js/volunteer-dashboard.js' %}"></script>
+
+<!-- Google Maps API for volunteer dashboard map -->
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ GOOGLE_MAPS_API_KEY }}"></script>
+
+<script>
+// Location picker functionality
+document.querySelectorAll('.location-picker').forEach(button => {
+  button.addEventListener('click', function() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(position) {
+        const latInput = document.getElementById('pickup_lat');
+        const lngInput = document.getElementById('pickup_lng');
+        
+        if (latInput && lngInput) {
+          latInput.value = position.coords.latitude;
+          lngInput.value = position.coords.longitude;
+          
+          // Update button text
+          button.innerHTML = '<i class="fas fa-check"></i> Location Set';
+          button.classList.remove('btn-outline-primary');
+          button.classList.add('btn-success');
+        }
+      }, function(error) {
+        alert('Unable to get your location. Please enter coordinates manually.');
+      });
+    } else {
+      alert('Geolocation is not supported by this browser.');
+    }
+  });
+});
+</script>
+{% endblock %}
+
+
+
+
+
+
+
+

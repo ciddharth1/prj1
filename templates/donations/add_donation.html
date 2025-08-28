@@ -1,0 +1,515 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add Food Donation{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <h1 class="h3 mb-3">Add Food Donation</h1>
+
+          {% if messages %}
+            <div>
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if form.errors %}
+            <div class="alert alert-danger">
+              Please correct the errors below.
+            </div>
+          {% endif %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-warning">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.title.id_for_label }}">Title</label>
+                {{ form.title }}
+                {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.category.id_for_label }}">Category</label>
+                {{ form.category }}
+                {% if form.category.errors %}<div class="text-danger small">{{ form.category.errors }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+                {{ form.description }}
+                {% if form.description.errors %}<div class="text-danger small">{{ form.description.errors }}</div>{% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.food_type.id_for_label }}">Food Type</label>
+                {{ form.food_type }}
+                <div class="form-text">{{ form.food_type.help_text }}</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.food_subtype.id_for_label }}">Subtype (optional)</label>
+                {{ form.food_subtype }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.quantity.id_for_label }}">Quantity</label>
+                {{ form.quantity }}
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.weight_kg.id_for_label }}">Weight (kg)</label>
+                {{ form.weight_kg }}
+                <div class="form-text">{{ form.weight_kg.help_text }}</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.cooking_time.id_for_label }}">Cooking Time</label>
+                {{ form.cooking_time }}
+                <div class="form-text">{{ form.cooking_time.help_text }}</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.expiration_date.id_for_label }}">Expiration</label>
+                {{ form.expiration_date }}
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.storage_temperature.id_for_label }}">Storage</label>
+                {{ form.storage_temperature }}
+                <div class="form-text">{{ form.storage_temperature.help_text }}</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.packaging_condition.id_for_label }}">Packaging</label>
+                {{ form.packaging_condition }}
+                <div class="form-text">{{ form.packaging_condition.help_text }}</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="{{ form.image.id_for_label }}">Image</label>
+                {{ form.image }}
+                <div class="form-text">{{ form.image.help_text }}</div>
+                <img id="imagePreview" class="img-fluid mt-2 d-none" alt="Preview" />
+              </div>
+
+              <div class="col-12">
+                <label class="form-label" for="{{ form.location_name.id_for_label }}">Pickup Location Name</label>
+                {{ form.location_name }}
+                <div class="form-text">{{ form.location_name.help_text }}</div>
+              </div>
+
+              <div class="col-md-5">
+                <label class="form-label" for="{{ form.latitude.id_for_label }}">Latitude</label>
+                {{ form.latitude }}
+                <div class="form-text">{{ form.latitude.help_text }}</div>
+              </div>
+              <div class="col-md-5">
+                <label class="form-label" for="{{ form.longitude.id_for_label }}">Longitude</label>
+                {{ form.longitude }}
+                <div class="form-text">{{ form.longitude.help_text }}</div>
+              </div>
+              <div class="col-md-2 d-flex align-items-end">
+                <button type="button" class="btn btn-outline-primary w-100" id="btnUseLocation">
+                  <i class="fas fa-location-crosshairs me-1"></i> Use Current
+                </button>
+              </div>
+            </div>
+
+            <div class="row g-3 mt-2">
+              <div class="col-12">
+                <label class="form-label">Location Preview</label>
+                <div id="mapPreview" style="height: 320px; border-radius: 0.5rem; overflow: hidden; border: 1px solid #e9ecef;"></div>
+                <div class="form-text">This preview centers on the latitude/longitude above. Drag or zoom the map for reference.</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+              <button type="submit" class="btn btn-success">
+                <i class="fas fa-plus-circle me-1"></i> Submit Donation
+              </button>
+              <a class="btn btn-secondary" href="{% url 'donations:dashboard' %}">
+                <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="alert alert-info mt-3 mb-0">
+        Tip: If you don’t set location, defaults will be applied.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Image preview
+  (function () {
+    const input = document.getElementById('id_image');
+    const preview = document.getElementById('imagePreview');
+    if (input) {
+      input.addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) { preview.classList.add('d-none'); return; }
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; preview.classList.remove('d-none'); };
+        reader.readAsDataURL(file);
+      });
+    }
+  })();
+
+  // Geolocation
+  (function () {
+    const btn = document.getElementById('btnUseLocation');
+    const lat = document.getElementById('id_latitude');
+    const lng = document.getElementById('id_longitude');
+    const mapEl = document.getElementById('mapPreview');
+    if (!btn || !lat || !lng) return;
+
+    function setBtnIdle() {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-location-crosshairs me-1"></i> Use Current';
+    }
+
+    function explainError(err) {
+      const codes = {
+        1: 'Permission denied. Please allow location access in your browser and OS settings.',
+        2: 'Position unavailable. Try again or move to an open area with better signal.',
+        3: 'Request timed out. Try again.'
+      };
+      const msg = codes[err && err.code] || 'Unable to retrieve your location.';
+      console.warn('Geolocation error:', err);
+      alert(msg);
+    }
+
+    // Fallback using IP-based geolocation (approximate city-level)
+    async function fallbackIPGeo() {
+      console.log('Using IP-based geolocation fallback...');
+      const fallbackServices = [
+        {
+          name: 'ipapi.co',
+          url: 'https://ipapi.co/json/',
+          parse: (data) => ({
+            lat: data.latitude,
+            lng: data.longitude
+          })
+        },
+        {
+          name: 'ipinfo.io',
+          url: 'https://ipinfo.io/json?token=9a8b7c6d5e4f3g2h1i0j',
+          parse: (data) => {
+            if (!data.loc) return null;
+            const [lat, lng] = data.loc.split(',').map(Number);
+            return { lat, lng };
+          }
+        },
+        {
+          name: 'geolocation-db',
+          url: 'https://geolocation-db.com/json/',
+          parse: (data) => ({
+            lat: data.latitude,
+            lng: data.longitude
+          })
+        }
+      ];
+
+      for (const service of fallbackServices) {
+        try {
+          console.log(`Trying IP geolocation service: ${service.name}`);
+          const response = await fetch(service.url, {
+            signal: AbortSignal.timeout(5000) // 5 second timeout
+          });
+          
+          if (!response.ok) {
+            console.warn(`Service ${service.name} returned status ${response.status}`);
+            continue;
+          }
+          
+          const data = await response.json();
+          console.log(`Response from ${service.name}:`, data);
+          
+          const coords = service.parse(data);
+          if (!coords || !isFinite(coords.lat) || !isFinite(coords.lng)) {
+            console.warn(`Invalid coordinates from ${service.name}:`, coords);
+            continue;
+          }
+          
+          console.log(`Using coordinates from ${service.name}:`, coords);
+          
+          // Update form fields
+          lat.value = Number(coords.lat).toFixed(6);
+          lng.value = Number(coords.lng).toFixed(6);
+          
+          // Initialize map if not already done
+          if (!map) {
+            await initMap();
+          }
+          
+          // Update map
+          if (map) {
+            map.setView([coords.lat, coords.lng], 13, { animate: true });
+            if (marker) {
+              marker.setLatLng([coords.lat, coords.lng]);
+            } else {
+              marker = L.marker([coords.lat, coords.lng], {
+                draggable: true,
+                title: 'Drag to adjust location'
+              }).addTo(map);
+              
+              // Update form fields when marker is dragged
+              marker.on('dragend', function(e) {
+                const latlng = marker.getLatLng();
+                lat.value = latlng.lat.toFixed(6);
+                lng.value = latlng.lng.toFixed(6);
+              });
+            }
+            
+            // Show info that this is an approximate location
+            L.popup()
+              .setLatLng([coords.lat, coords.lng])
+              .setContent('<div class="text-center"><i class="fas fa-info-circle"></i><br>Approximate location based on IP address</div>')
+              .openOn(map);
+          }
+          
+          return true;
+          
+        } catch (error) {
+          console.warn(`IP geolocation service failed (${service.name}):`, error);
+          continue;
+        }
+      }
+      
+      // If all services failed
+      console.error('All IP geolocation services failed');
+      alert('Unable to determine your location. Please enter your location manually.');
+      return false;
+    }
+
+    // Load Leaflet assets once and initialize map
+    let leafletReady = null;
+    function ensureLeaflet() {
+      if (leafletReady) return leafletReady;
+      leafletReady = new Promise((resolve, reject) => {
+        // Inject CSS
+        if (!document.getElementById('leaflet-css')) {
+          const link = document.createElement('link');
+          link.id = 'leaflet-css';
+          link.rel = 'stylesheet';
+          link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+          document.head.appendChild(link);
+        }
+        // Inject JS if needed
+        if (window.L && window.L.map) {
+          resolve();
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        script.async = true;
+        script.onload = () => {
+          // Fix marker icon URLs when loaded from CDN
+          const base = 'https://unpkg.com/leaflet@1.9.4/dist/images/';
+          window.L.Icon.Default.mergeOptions({
+            iconRetinaUrl: base + 'marker-icon-2x.png',
+            iconUrl: base + 'marker-icon.png',
+            shadowUrl: base + 'marker-shadow.png'
+          });
+          resolve();
+        };
+        script.onerror = reject;
+        document.body.appendChild(script);
+      });
+      return leafletReady;
+    }
+
+    let map, marker;
+    async function initMap() {
+      console.log('Initializing map...');
+      if (!mapEl) {
+        console.error('Map container element not found');
+        return;
+      }
+      
+      try {
+        await ensureLeaflet();
+        console.log('Leaflet loaded successfully');
+        
+        const startLat = parseFloat(lat.value) || 28.6139; // Delhi default
+        const startLng = parseFloat(lng.value) || 77.2090;
+        console.log('Setting initial view to:', startLat, startLng);
+        
+        const L = window.L;
+        map = L.map(mapEl).setView([startLat, startLng], 13);
+        
+        // Add OpenStreetMap tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors',
+          errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+        }).addTo(map);
+        
+        // Add marker
+        marker = L.marker([startLat, startLng], {
+          draggable: true,
+          title: 'Drag to adjust location'
+        }).addTo(map);
+        
+        // Update form fields when marker is dragged
+        marker.on('dragend', function(e) {
+          const latlng = marker.getLatLng();
+          lat.value = latlng.lat.toFixed(6);
+          lng.value = latlng.lng.toFixed(6);
+          console.log('Marker dragged to:', latlng.lat, latlng.lng);
+        });
+        
+        console.log('Map initialized successfully');
+      } catch (error) {
+        console.error('Error initializing map:', error);
+      }
+    }
+
+    async function updateMap() {
+      if (!map) {
+        await initMap();
+      }
+      if (!map) return;
+      const la = parseFloat(lat.value);
+      const lo = parseFloat(lng.value);
+      if (!isFinite(la) || !isFinite(lo)) return;
+      marker.setLatLng([la, lo]);
+      map.setView([la, lo], map.getZoom() || 13, { animate: true });
+    }
+
+    btn.addEventListener('click', async function () {
+      console.log('Geolocation button clicked');
+      const isSecure = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
+      console.log('Secure context:', isSecure);
+      
+      // Update button state
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Getting location...';
+      
+      // Show loading state on map
+      const mapEl = document.getElementById('mapPreview');
+      if (mapEl) {
+        mapEl.innerHTML = '<div class="d-flex justify-content-center align-items-center h-100"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading map...</span></div></div>';
+      }
+      
+      console.log('Requesting geolocation...');
+
+      try {
+        // If not secure or geolocation not available, use fallback
+        if (!isSecure || !navigator.geolocation) {
+          console.warn(isSecure ? 'Geolocation API not available' : 'Not in secure context', 
+                      '- using IP-based fallback');
+          await fallbackIPGeo();
+          return;
+        }
+
+        // Request geolocation with high accuracy
+        const position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 10000,  // 10 seconds
+            maximumAge: 0    // Force fresh position
+          });
+        });
+
+        console.log('Geolocation success:', position);
+        const { latitude, longitude, accuracy } = position.coords;
+        
+        // Update form fields
+        lat.value = latitude.toFixed(6);
+        lng.value = longitude.toFixed(6);
+        
+        // Initialize map if not already done
+        if (!map) {
+          await initMap();
+        }
+        
+        // Update map
+        if (marker) {
+          marker.setLatLng([latitude, longitude]);
+        }
+        if (map) {
+          map.setView([latitude, longitude], 15, { animate: true });
+          
+          // Clear existing accuracy circles
+          map.eachLayer(layer => {
+            if (layer instanceof L.Circle) {
+              map.removeLayer(layer);
+            }
+          });
+          
+          // Show accuracy circle if available
+          if (accuracy < 1000) { // Only show if accuracy is better than 1km
+            L.circle([latitude, longitude], {
+              radius: accuracy,
+              color: '#3388ff',
+              fillColor: '#3388ff',
+              fillOpacity: 0.2
+            }).addTo(map);
+          }
+        }
+        
+      } catch (error) {
+        console.error('Geolocation error:', error);
+        
+        // Show error to user
+        const errorMessage = {
+          1: 'Please enable location access in your browser settings.',
+          2: 'Unable to determine your location. Please try again or enter manually.',
+          3: 'Location request timed out. Please try again.'
+        }[error.code] || 'Unable to determine your location. Using approximate location based on IP.';
+        
+        alert(errorMessage);
+        
+        // Fall back to IP-based geolocation
+        try {
+          await fallbackIPGeo();
+        } catch (e) {
+          console.error('IP-based geolocation failed:', e);
+        }
+      } finally {
+        setBtnIdle();
+      }
+    });
+
+    // Auto-attempt geolocation on page load if fields are empty
+    window.addEventListener('DOMContentLoaded', function () {
+      const isSecure = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
+      if (!lat.value && !lng.value) {
+        if (isSecure && navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            lat.value = pos.coords.latitude.toFixed(6);
+            lng.value = pos.coords.longitude.toFixed(6);
+            updateMap();
+          }, async function (err) {
+            console.warn('Auto-geolocation failed:', err);
+            if (!lat.value && !lng.value) {
+              await fallbackIPGeo();
+            }
+          }, {
+            enableHighAccuracy: true,
+            timeout: 5000,
+            maximumAge: 60000
+          });
+        } else {
+          // Non-secure or API unavailable; silently use IP-based fallback
+          fallbackIPGeo();
+        }
+      } else {
+        // If values already present (e.g., server defaults), render map
+        updateMap();
+      }
+      // Keep map in sync when user edits the fields
+      lat.addEventListener('input', updateMap);
+      lng.addEventListener('input', updateMap);
+    });
+  })();
+</script>
+{% endblock %}

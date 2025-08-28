@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Add Beneficiary{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="mb-0"><i class="fas fa-user-plus me-2"></i>Add Beneficiary</h3>
+        </div>
+        <div class="card-body">
+          <form method="post" class="needs-validation" novalidate>
+            {% csrf_token %}
+            
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Name</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                  <div class="text-danger">{{ form.name.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Contact Person</label>
+                {{ form.contact_person }}
+                {% if form.contact_person.errors %}
+                  <div class="text-danger">{{ form.contact_person.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Phone Number</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}
+                  <div class="text-danger">{{ form.phone_number.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Number of Dependents</label>
+                {{ form.number_of_dependents }}
+                {% if form.number_of_dependents.errors %}
+                  <div class="text-danger">{{ form.number_of_dependents.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Address</label>
+              {{ form.address }}
+              {% if form.address.errors %}
+                <div class="text-danger">{{ form.address.errors }}</div>
+              {% endif %}
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Dietary Preference</label>
+                {{ form.dietary_preference }}
+                {% if form.dietary_preference.errors %}
+                  <div class="text-danger">{{ form.dietary_preference.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Latitude</label>
+                {{ form.latitude }}
+                {% if form.latitude.errors %}
+                  <div class="text-danger">{{ form.latitude.errors }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Longitude</label>
+                {{ form.longitude }}
+                {% if form.longitude.errors %}
+                  <div class="text-danger">{{ form.longitude.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Location</label>
+              <button type="button" class="btn btn-outline-primary btn-sm location-picker">
+                <i class="fas fa-map-marker-alt"></i> Pick Current Location
+              </button>
+              <small class="form-text text-muted">
+                Click to automatically set the current location or enter coordinates manually
+              </small>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success">
+                <i class="fas fa-save me-1"></i>Save Beneficiary
+              </button>
+              <a href="{% url 'beneficiaries:beneficiary_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Location picker functionality
+document.querySelectorAll('.location-picker').forEach(button => {
+    button.addEventListener('click', function() {
+        if (navigator.geolocation) {
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Getting Location...';
+            button.disabled = true;
+            
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const latInput = document.querySelector('input[name="latitude"]');
+                const lngInput = document.querySelector('input[name="longitude"]');
+
+                if (latInput && lngInput) {
+                    latInput.value = position.coords.latitude.toFixed(6);
+                    lngInput.value = position.coords.longitude.toFixed(6);
+
+                    // Update button text
+                    button.innerHTML = '<i class="fas fa-check"></i> Location Set';
+                    button.classList.remove('btn-outline-primary');
+                    button.classList.add('btn-success');
+                    button.disabled = false;
+                }
+            }, function(error) {
+                alert('Unable to get location. Please enter coordinates manually.');
+                button.innerHTML = '<i class="fas fa-map-marker-alt"></i> Pick Current Location';
+                button.disabled = false;
+            });
+        } else {
+            alert('Geolocation is not supported by this browser.');
+        }
+    });
+});
+</script>
+{% endblock %}
+
+
+
+
+

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>New Food Donation Available</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #28a745; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { background: #f8f9fa; padding: 20px; border: 1px solid #dee2e6; }
+        .footer { background: #6c757d; color: white; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; }
+        .btn { display: inline-block; padding: 12px 24px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }
+        .highlight { background: #fff3cd; padding: 10px; border-left: 4px solid #ffc107; margin: 15px 0; }
+        .score-badge { background: #007bff; color: white; padding: 5px 10px; border-radius: 15px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ New Food Donation Available</h1>
+            <p>AI-Matched Opportunity for {{ ngo.organization_name }}</p>
+        </div>
+        
+        <div class="content">
+            <h2>{{ donation.title }}</h2>
+            
+            <div class="highlight">
+                <strong>⚡ AI Match Score:</strong> 
+                {% if ai_score_data %}
+                    <span class="score-badge">{{ ai_score_data.total_score }}/100</span>
+                    <br><small>Distance: {{ ai_score_data.distance|floatformat:1 }}km | Vehicle: {{ ai_score_data.vehicle_recommendation|title }} | ETA: {{ ai_score_data.estimated_pickup_time }}</small>
+                {% else %}
+                    <span class="score-badge">High Priority</span>
+                {% endif %}
+            </div>
+            
+            <h3>Donation Details:</h3>
+            <ul>
+                <li><strong>Category:</strong> {{ donation.get_category_display }}</li>
+                <li><strong>Quantity:</strong> {{ donation.quantity }}</li>
+                <li><strong>Weight:</strong> {{ donation.weight_kg }}kg</li>
+                <li><strong>Location:</strong> {{ donation.location_name }}</li>
+                <li><strong>Expires:</strong> {{ donation.smart_expiry_date|default:donation.expiration_date|date:"M d, Y H:i" }}</li>
+            </ul>
+            
+            <h3>Description:</h3>
+            <p>{{ donation.description }}</p>
+            
+            {% if ai_score_data %}
+            <div class="highlight">
+                <h4>🤖 AI Recommendations:</h4>
+                <ul>
+                    <li>Recommended vehicle: {{ ai_score_data.vehicle_recommendation|title }}</li>
+                    <li>Estimated pickup time: {{ ai_score_data.estimated_pickup_time }}</li>
+                    <li>Urgency level: {% if ai_score_data.urgency_score > 12 %}High{% elif ai_score_data.urgency_score > 8 %}Medium{% else %}Low{% endif %}</li>
+                </ul>
+            </div>
+            {% endif %}
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <a href="{{ pickup_url }}" class="btn">🚚 Accept Pickup</a>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>FoodShare - Smart Surplus Food Distribution</p>
+            <p>This notification was sent because your NGO is optimally positioned to handle this donation.</p>
+        </div>
+    </div>
+</body>
+</html>

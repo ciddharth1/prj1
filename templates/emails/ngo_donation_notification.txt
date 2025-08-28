@@ -1,0 +1,32 @@
+New Food Donation Available - AI-Matched Opportunity
+
+Dear {{ ngo.organization_name }},
+
+A new food donation has been posted that matches your NGO's capabilities and location:
+
+DONATION DETAILS:
+- Title: {{ donation.title }}
+- Category: {{ donation.get_category_display }}
+- Quantity: {{ donation.quantity }}
+- Weight: {{ donation.weight_kg }}kg
+- Location: {{ donation.location_name }}
+- Expires: {{ donation.smart_expiry_date|default:donation.expiration_date|date:"M d, Y H:i" }}
+
+Description: {{ donation.description }}
+
+{% if ai_score_data %}
+AI MATCH ANALYSIS:
+- Match Score: {{ ai_score_data.total_score }}/100
+- Distance: {{ ai_score_data.distance|floatformat:1 }}km from your location
+- Recommended Vehicle: {{ ai_score_data.vehicle_recommendation|title }}
+- Estimated Pickup Time: {{ ai_score_data.estimated_pickup_time }}
+- Urgency Level: {% if ai_score_data.urgency_score > 12 %}High{% elif ai_score_data.urgency_score > 8 %}Medium{% else %}Low{% endif %}
+{% endif %}
+
+To accept this pickup, visit: {{ pickup_url }}
+
+This notification was sent because our AI system identified your NGO as optimally positioned to handle this donation based on distance, vehicle availability, and delivery capacity.
+
+Best regards,
+FoodShare Team
+Smart Surplus Food Distribution Platform
